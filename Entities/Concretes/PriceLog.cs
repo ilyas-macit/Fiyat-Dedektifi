@@ -1,6 +1,8 @@
-namespace Entities;
+using Entities.Abstracts;
 
-public class PriceLog
+namespace Entities.Concretes;
+
+public class PriceLog : IEntity
 {
     public long Id { get; set; }
     public Guid ProductId { get; set; }

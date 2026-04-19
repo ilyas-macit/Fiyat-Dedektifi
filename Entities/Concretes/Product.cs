@@ -1,8 +1,9 @@
+using Entities.Abstracts;
 using Entities.Enums;
 
-namespace Entities;
+namespace Entities.Concretes;
 
-public class Product
+public class Product : IEntity
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }

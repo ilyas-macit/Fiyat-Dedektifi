@@ -1,6 +1,8 @@
-namespace Entities;
+using Entities.Abstracts;
 
-public class NotificationLog
+namespace Entities.Concretes;
+
+public class NotificationLog : IEntity
 {
     public long Id { get; set; }
     public Guid ProductId { get; set; }

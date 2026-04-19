@@ -1,6 +1,8 @@
-namespace Entities;
+using Entities.Abstracts;
 
-public class User
+namespace Entities.Concretes;
+
+public class User : IEntity
 {
     public Guid Id { get; set; }
     public string Email { get; set; } = null!;

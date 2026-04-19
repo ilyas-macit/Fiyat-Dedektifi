@@ -1,4 +1,4 @@
-using Entities;
+using Entities.Concretes;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataAccess.Contexts;
