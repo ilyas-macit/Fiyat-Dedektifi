@@ -13,6 +13,9 @@ public static class BusinessServiceRegistration
         services.AddScoped<IPriceLogService, PriceLogManager>();
         services.AddScoped<INotificationLogService, NotificationLogManager>();
         
+        services.AddScoped<IAuthService, AuthManager>();
+        services.AddScoped<Core.Security.Jwt.ITokenHelper, Core.Security.Jwt.JwtHelper>();
+        
         return services;
     }
 }

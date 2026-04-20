@@ -18,6 +18,11 @@ public class UserManager : IUserService
         return await _userRepository.GetAsync(u => u.Id == id);
     }
 
+    public async Task<User?> GetByEmailAsync(string email)
+    {
+        return await _userRepository.GetAsync(u => u.Email == email);
+    }
+
     public async Task<IList<User>> GetAllAsync()
     {
         return await _userRepository.GetAllAsync();
