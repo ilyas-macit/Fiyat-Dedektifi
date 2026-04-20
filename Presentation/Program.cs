@@ -20,6 +20,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddDataAccessServices();
 builder.Services.AddBusinessServices();
 
+// Configuration for Telegram
+builder.Services.Configure<Business.Dtos.TelegramOptions>(builder.Configuration.GetSection("TelegramBot"));
+
 // Configuration for JWT
 var tokenOptions = builder.Configuration.GetSection("TokenOptions").Get<TokenOptions>();
 

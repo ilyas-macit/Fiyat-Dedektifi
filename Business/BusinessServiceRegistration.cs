@@ -23,6 +23,16 @@ public static class BusinessServiceRegistration
         services.AddScoped<IScraperService, HepsiburadaScraper>();
         services.AddScoped<IScraperResolver, ScraperResolver>();
         
+        services.AddHttpClient("telegram_bot_client")
+            .AddTypedClient<Telegram.Bot.ITelegramBotClient>((httpClient, sp) =>
+            {
+                var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Business.Dtos.TelegramOptions>>().Value;
+                Telegram.Bot.TelegramBotClientOptions botOptions = new(options.BotToken);
+                return new Telegram.Bot.TelegramBotClient(botOptions, httpClient);
+            });
+
+        services.AddScoped<ITelegramService, TelegramManager>();
+        
         return services;
     }
 }
