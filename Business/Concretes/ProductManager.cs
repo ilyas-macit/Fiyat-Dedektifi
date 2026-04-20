@@ -18,6 +18,11 @@ public class ProductManager : IProductService
         return await _productRepository.GetAsync(p => p.Id == id);
     }
 
+    public async Task<IList<Product>> GetAllByUserIdAsync(Guid userId)
+    {
+        return await _productRepository.GetAllAsync(p => p.UserId == userId);
+    }
+
     public async Task<IList<Product>> GetAllAsync()
     {
         return await _productRepository.GetAllAsync();

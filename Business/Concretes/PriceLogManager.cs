@@ -18,6 +18,11 @@ public class PriceLogManager : IPriceLogService
         return await _priceLogRepository.GetAsync(p => p.Id == id);
     }
 
+    public async Task<IList<PriceLog>> GetAllByProductIdAsync(Guid productId)
+    {
+        return await _priceLogRepository.GetAllAsync(p => p.ProductId == productId);
+    }
+
     public async Task<IList<PriceLog>> GetAllAsync()
     {
         return await _priceLogRepository.GetAllAsync();
