@@ -1,11 +1,11 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:15-alpine
     container_name: postgres_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: fiyat_dedektifi_db
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: FiyatDedektifiDb
     ports:
       - "5432:5432"
     volumes:
