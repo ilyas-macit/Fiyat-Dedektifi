@@ -1,5 +1,7 @@
 using Business.Abstracts;
 using Business.Concretes;
+using Business.Scraping.Abstracts;
+using Business.Scraping.Concretes;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Business;
@@ -15,6 +17,11 @@ public static class BusinessServiceRegistration
         
         services.AddScoped<IAuthService, AuthManager>();
         services.AddScoped<Core.Security.Jwt.ITokenHelper, Core.Security.Jwt.JwtHelper>();
+
+        services.AddScoped<IScraperService, TrendyolScraper>();
+        services.AddScoped<IScraperService, AmazonScraper>();
+        services.AddScoped<IScraperService, HepsiburadaScraper>();
+        services.AddScoped<IScraperResolver, ScraperResolver>();
         
         return services;
     }

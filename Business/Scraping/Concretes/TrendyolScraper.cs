@@ -1,0 +1,102 @@
+using Business.Scraping.Abstracts;
+using Entities.Enums;
+using HtmlAgilityPack;
+using System.Text.RegularExpressions;
+
+namespace Business.Scraping.Concretes;
+
+public class TrendyolScraper : IScraperService
+{
+    public PlatformType Platform => PlatformType.Trendyol;
+
+    public async Task<decimal> GetPriceAsync(string url)
+    {
+        var web = new HtmlWeb();
+        web.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+        var doc = await web.LoadFromWebAsync(url);
+        var html = doc.Text;
+
+        // YÖNTEM 1: application/ld+json bloğu içerisinde "price" araması (En net SEO verisi)
+        var scriptNodes = doc.DocumentNode.SelectNodes("//script[@type='application/ld+json']");
+        if (scriptNodes != null)
+        {
+            foreach (var node in scriptNodes)
+            {
+                var content = node.InnerText;
+                if (content.Contains("\"Product\"") || content.Contains("\"@type\":\"Product\""))
+                {
+                    var match = Regex.Match(content, @"\""price\""\s*:\s*\""?([0-9]+(?:\.[0-9]+)?)\""?");
+                    if (match.Success && decimal.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal price))
+                    {
+                        return price;
+                    }
+                }
+            }
+        }
+
+        // YÖNTEM 2: Trendyol'un __INITIAL_STATE__ gibi global JS objeleri içerisindeki "sellingPrice" veya "discountedPrice" verileri
+        // Örnek: "discountedPrice":{"text":"1.250,50 TL","value":1250.5}
+        var jsPricePatterns = new[]
+        {
+            @"\""discountedPrice\""\s*:\s*\{[^}]*\""value\""\s*:\s*([0-9]+(?:\.[0-9]+)?)",
+            @"\""sellingPrice\""\s*:\s*\{[^}]*\""value\""\s*:\s*([0-9]+(?:\.[0-9]+)?)",
+            @"\""price\""\s*:\s*\{[^}]*\""value\""\s*:\s*([0-9]+(?:\.[0-9]+)?)"
+        };
+
+        foreach (var pattern in jsPricePatterns)
+        {
+            var match = Regex.Match(html, pattern, RegexOptions.IgnoreCase);
+            if (match.Success && decimal.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal price))
+            {
+                if (price > 0) return price; // Bazen 0 olabiliyor out of stock durumunda
+            }
+        }
+
+        // YÖNTEM 3: DOM içindeki CSS sınıflarından yakalama. Trendyol indirimli fiyat için prc-dsc kullanır.
+        // Bazen prc-slg (üstü çizili olmayan normal fiyat) classı dönebilir.
+        var priceNode = doc.DocumentNode.SelectSingleNode("//span[contains(@class, 'prc-dsc')]") 
+                     ?? doc.DocumentNode.SelectSingleNode("//div[contains(@class, 'prc-dsc')]")
+                     ?? doc.DocumentNode.SelectSingleNode("//span[contains(@class, 'prc-slg')]");
+
+        if (priceNode != null)
+        {
+            var priceText = priceNode.InnerText; // "1.250,50 TL" gibi
+            var cleanedPrice = CleanPriceString(priceText);
+            if (cleanedPrice > 0)
+                return cleanedPrice;
+        }
+
+        // YÖNTEM 4: En kaba tabirle "price": 1250.50 eşleşmesine bakan genel bir arama (Kapsamlı fallback)
+        var altMatch = Regex.Match(html, @"\""price\""\s*:\s*([0-9]+(?:\.[0-9]+)?)", RegexOptions.IgnoreCase);
+        if (altMatch.Success && decimal.TryParse(altMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal fallbackPrice))
+        {
+            if (fallbackPrice > 0) return fallbackPrice;
+        }
+
+        throw new Exception("Trendyol: Fiyat bilgisi DOM içinde veya JSON-LD verilerinde bulunamadı. HTML yapısı değişmiş veya ürün tükenmiş olabilir.");
+    }
+
+    /// <summary>
+    /// String halindeki para birimi metnini (örn: "1.250,50 TL" -> 1250.50) decimal'e çevirir.
+    /// </summary>
+    private decimal CleanPriceString(string priceText)
+    {
+        // TL, boşluk ve diğer karakterleri temizle. Yalnızca rakam, virgül ve nokta kalsın.
+        var cleanString = Regex.Replace(priceText, @"[^\d.,]", "");
+        
+        // Türkçe formatında "1.250,50" olarak geliyorsa kültüre uygun parse et
+        // Nokta binlik ayırıcı, virgül kuruş ayırıcıdır.
+        if (decimal.TryParse(cleanString, System.Globalization.NumberStyles.Any, new System.Globalization.CultureInfo("tr-TR"), out decimal priceTr))
+        {
+            return priceTr;
+        }
+
+        // Eğer bir şekilde Invariant culture gibi "1250.50" işlendiyse
+        if (decimal.TryParse(cleanString, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal priceInv))
+        {
+            return priceInv;
+        }
+
+        return 0;
+    }
+}
