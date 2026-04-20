@@ -1,3 +1,5 @@
+using Business;
+using DataAccess;
 using DataAccess.Contexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 // Add DbContext
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Add explicit layer registrations
+builder.Services.AddDataAccessServices();
+builder.Services.AddBusinessServices();
 
 // Add services to the container.
 builder.Services.AddEndpointsApiExplorer();
