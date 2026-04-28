@@ -18,4 +18,5 @@ public class Product : IEntity
     public virtual User User { get; set; } = null!;
     public virtual ICollection<PriceLog> PriceLogs { get; set; } = new List<PriceLog>();
     public virtual ICollection<NotificationLog> NotificationLogs { get; set; } = new List<NotificationLog>();
+    public virtual ICollection<ProductRule> Rules { get; set; } = new List<ProductRule>();
 }

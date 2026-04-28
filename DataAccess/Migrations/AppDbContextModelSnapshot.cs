@@ -110,6 +110,31 @@ namespace DataAccess.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("Entities.Concretes.ProductRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("RuleType")
+                        .HasColumnType("smallint");
+
+                    b.Property<decimal>("Value")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductRules");
+                });
+
             modelBuilder.Entity("Entities.Concretes.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -172,11 +197,24 @@ namespace DataAccess.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Entities.Concretes.ProductRule", b =>
+                {
+                    b.HasOne("Entities.Concretes.Product", "Product")
+                        .WithMany("Rules")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Entities.Concretes.Product", b =>
                 {
                     b.Navigation("NotificationLogs");
 
                     b.Navigation("PriceLogs");
+
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("Entities.Concretes.User", b =>

@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Product> Products { get; set; }
     public DbSet<PriceLog> PriceLogs { get; set; }
     public DbSet<NotificationLog> NotificationLogs { get; set; }
+    public DbSet<ProductRule> ProductRules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +56,15 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<NotificationLog>()
             .Property(n => n.NewPrice)
             .HasColumnType("decimal(18,2)");
+            
+        // ProductRule Configurations
+        modelBuilder.Entity<ProductRule>()
+            .Property(pr => pr.Value)
+            .HasColumnType("decimal(18,2)");
+            
+        modelBuilder.Entity<ProductRule>()
+            .Property(pr => pr.RuleType)
+            .HasColumnType("smallint");
             
         // İlişkiler genellikle konvensiyon üzerinden otomatik ayarlanır, ancak özelleştirme yapılacaksa buraya eklenebilir.
     }

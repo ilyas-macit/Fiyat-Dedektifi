@@ -12,8 +12,14 @@ public static class BusinessServiceRegistration
     {
         services.AddScoped<IUserService, UserManager>();
         services.AddScoped<IProductService, ProductManager>();
+        services.AddScoped<IProductRuleService, ProductRuleManager>();
         services.AddScoped<IPriceLogService, PriceLogManager>();
         services.AddScoped<INotificationLogService, NotificationLogManager>();
+        
+        services.AddScoped<Business.Rules.IRuleStrategy, Business.Rules.TargetPriceRuleStrategy>();
+        services.AddScoped<Business.Rules.IRuleStrategy, Business.Rules.PercentageDropRuleStrategy>();
+        services.AddScoped<Business.Rules.IRuleStrategy, Business.Rules.EveryChangeRuleStrategy>();
+        services.AddScoped<Business.Rules.IRuleStrategyResolver, Business.Rules.RuleStrategyResolver>();
         
         services.AddScoped<IAuthService, AuthManager>();
         services.AddScoped<Core.Security.Jwt.ITokenHelper, Core.Security.Jwt.JwtHelper>();

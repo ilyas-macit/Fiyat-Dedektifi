@@ -50,6 +50,8 @@ public class PriceMonitorWorker : BackgroundService
         var notificationLogService = scope.ServiceProvider.GetRequiredService<INotificationLogService>();
         var telegramService = scope.ServiceProvider.GetRequiredService<ITelegramService>();
         var userService = scope.ServiceProvider.GetRequiredService<IUserService>();
+        var ruleService = scope.ServiceProvider.GetRequiredService<IProductRuleService>();
+        var ruleResolver = scope.ServiceProvider.GetRequiredService<Business.Rules.IRuleStrategyResolver>();
 
         var allProducts = await productService.GetAllAsync();
         var activeProducts = allProducts.Where(p => p.IsActive).ToList();
@@ -81,15 +83,39 @@ public class PriceMonitorWorker : BackgroundService
                         CreatedAt = DateTime.UtcNow
                     });
 
-                    // 3) Send Notification if User has Telegram
-                    var user = await userService.GetByIdAsync(product.UserId);
-                    if (user != null && user.TelegramChatId.HasValue)
+                    // 3) Rule Evaluation
+                    var rules = await ruleService.GetAllByProductIdAsync(product.Id);
+                    var activeRules = rules.Where(r => r.IsActive).ToList();
+
+                    bool shouldNotify = false;
+
+                    if (!activeRules.Any())
                     {
-                        string message = $"📉 *Fiyat Değişimi!*\n\n{product.ProductName} ürününde fiyat değişikliği saptandı!\n\nEski Fiyat: {oldPrice:C}\nYeni Fiyat: {currentScrapedPrice:C}\n\nLink: {product.ProductUrl}";
+                        // Kural yoksa varsayılan olarak fiyat değiştiğinde her halükarda bildirim gönder
+                        shouldNotify = true;
+                    }
+                    else
+                    {
+                        foreach (var rule in activeRules)
+                        {
+                            var strategy = ruleResolver.Resolve(rule.RuleType);
+                            if (strategy.IsMatch(oldPrice, currentScrapedPrice, rule.Value))
+                            {
+                                shouldNotify = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 4) Send Notification if User has Telegram and a rule matched
+                    var user = await userService.GetByIdAsync(product.UserId);
+                    if (shouldNotify && user != null && user.TelegramChatId.HasValue)
+                    {
+                        string message = $"📉 *Fiyat Değişimi!*\n\n{product.ProductName} ürününde belirlediğiniz kurala göre fiyat değişikliği saptandı!\n\nEski Fiyat: {oldPrice:C}\nYeni Fiyat: {currentScrapedPrice:C}\n\nLink: {product.ProductUrl}";
                         
                         await telegramService.SendMessageAsync(user.TelegramChatId.Value, message);
                         
-                        // 4) Log Notification (NotificationLogs tablosuna kayıt atacak)
+                        // 5) Log Notification
                         await notificationLogService.AddAsync(new NotificationLog
                         {
                             ProductId = product.Id,
