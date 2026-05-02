@@ -88,3 +88,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Integration test'ler için WebApplicationFactory<Program> erişimini açar
+public partial class Program { }
