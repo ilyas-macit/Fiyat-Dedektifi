@@ -14,7 +14,17 @@ public class TrendyolScraper : IScraperService
         var web = new HtmlWeb();
         web.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
         var doc = await web.LoadFromWebAsync(url);
-        var html = doc.Text;
+        return ParsePriceFromHtml(doc.Text);
+    }
+
+    /// <summary>
+    /// HTML içeriğinden fiyat bilgisini çıkarır. HTTP bağımlılığı yoktur, test edilebilir.
+    /// 4 farklı strateji sırayla denenir; ilk başarılı olan döner.
+    /// </summary>
+    public decimal ParsePriceFromHtml(string html)
+    {
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
 
         // YÖNTEM 1: application/ld+json bloğu içerisinde "price" araması (En net SEO verisi)
         var scriptNodes = doc.DocumentNode.SelectNodes("//script[@type='application/ld+json']");
@@ -54,7 +64,7 @@ public class TrendyolScraper : IScraperService
 
         // YÖNTEM 3: DOM içindeki CSS sınıflarından yakalama. Trendyol indirimli fiyat için prc-dsc kullanır.
         // Bazen prc-slg (üstü çizili olmayan normal fiyat) classı dönebilir.
-        var priceNode = doc.DocumentNode.SelectSingleNode("//span[contains(@class, 'prc-dsc')]") 
+        var priceNode = doc.DocumentNode.SelectSingleNode("//span[contains(@class, 'prc-dsc')]")
                      ?? doc.DocumentNode.SelectSingleNode("//div[contains(@class, 'prc-dsc')]")
                      ?? doc.DocumentNode.SelectSingleNode("//span[contains(@class, 'prc-slg')]");
 
