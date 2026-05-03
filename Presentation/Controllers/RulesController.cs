@@ -7,28 +7,7 @@ using System.Security.Claims;
 
 namespace Presentation.Controllers;
 
-public class CreateRuleDto
-{
-    public Guid ProductId { get; set; }
-    public RuleType RuleType { get; set; }
-    public decimal Value { get; set; }
-}
-
-public class UpdateRuleDto
-{
-    public RuleType RuleType { get; set; }
-    public decimal Value { get; set; }
-    public bool IsActive { get; set; }
-}
-
-public class RuleDto
-{
-    public Guid Id { get; set; }
-    public Guid ProductId { get; set; }
-    public RuleType RuleType { get; set; }
-    public decimal Value { get; set; }
-    public bool IsActive { get; set; }
-}
+using Business.Dtos;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -59,16 +38,7 @@ public class RulesController : ControllerBase
         if (product == null || product.UserId != userId)
             return NotFound("Ürün bulunamadı veya yetkiniz yok.");
 
-        var rules = await _productRuleService.GetAllByProductIdAsync(productId);
-        
-        var ruleDtos = rules.Select(r => new RuleDto
-        {
-            Id = r.Id,
-            ProductId = r.ProductId,
-            RuleType = r.RuleType,
-            Value = r.Value,
-            IsActive = r.IsActive
-        }).ToList();
+        var ruleDtos = await _productRuleService.GetAllByProductIdAsync(productId);
         
         return Ok(ruleDtos);
     }
@@ -82,25 +52,7 @@ public class RulesController : ControllerBase
         if (product == null || product.UserId != userId)
             return NotFound("Ürün bulunamadı veya yetkiniz yok.");
 
-        var rule = new ProductRule
-        {
-            Id = Guid.NewGuid(),
-            ProductId = dto.ProductId,
-            RuleType = dto.RuleType,
-            Value = dto.Value,
-            IsActive = true
-        };
-
-        await _productRuleService.AddAsync(rule);
-        
-        var responseDto = new RuleDto
-        {
-            Id = rule.Id,
-            ProductId = rule.ProductId,
-            RuleType = rule.RuleType,
-            Value = rule.Value,
-            IsActive = rule.IsActive
-        };
+        var responseDto = await _productRuleService.AddAsync(dto);
         
         return Ok(responseDto);
     }
@@ -118,20 +70,7 @@ public class RulesController : ControllerBase
         if (product == null || product.UserId != userId)
             return Unauthorized("Bu kuralı güncelleme yetkiniz yok.");
 
-        rule.RuleType = dto.RuleType;
-        rule.Value = dto.Value;
-        rule.IsActive = dto.IsActive;
-
-        await _productRuleService.UpdateAsync(rule);
-
-        var responseDto = new RuleDto
-        {
-            Id = rule.Id,
-            ProductId = rule.ProductId,
-            RuleType = rule.RuleType,
-            Value = rule.Value,
-            IsActive = rule.IsActive
-        };
+        var responseDto = await _productRuleService.UpdateAsync(id, dto);
 
         return Ok(responseDto);
     }
@@ -166,9 +105,9 @@ public class RulesController : ControllerBase
         if (product == null || product.UserId != userId)
             return Unauthorized("Bu kuralı güncelleme yetkiniz yok.");
 
-        rule.IsActive = !rule.IsActive;
-        await _productRuleService.UpdateAsync(rule);
+        await _productRuleService.ToggleStatusAsync(id);
 
-        return Ok(new { Message = rule.IsActive ? "Kural aktif edildi." : "Kural duraklatıldı.", IsActive = rule.IsActive });
+        var updatedRule = await _productRuleService.GetByIdAsync(id);
+        return Ok(new { Message = updatedRule!.IsActive ? "Kural aktif edildi." : "Kural duraklatıldı.", IsActive = updatedRule.IsActive });
     }
 }

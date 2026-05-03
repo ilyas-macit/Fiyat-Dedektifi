@@ -1,13 +1,16 @@
 using Entities.Concretes;
 
+using Business.Dtos;
+
 namespace Business.Abstracts;
 
 public interface IProductService
 {
     Task<Product?> GetByIdAsync(Guid id);
-    Task<IList<Product>> GetAllByUserIdAsync(Guid userId);
+    Task<ProductDetailDto?> GetProductDetailByIdAsync(Guid id);
+    Task<IList<ProductListDto>> GetAllByUserIdAsync(Guid userId);
     Task<IList<Product>> GetAllAsync();
-    Task AddAsync(Product product);
+    Task<Guid> AddAsync(AddProductDto dto, Guid userId);
     Task UpdateAsync(Product product);
     Task DeleteAsync(Product product);
 }

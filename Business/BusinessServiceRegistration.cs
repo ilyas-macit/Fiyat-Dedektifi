@@ -10,6 +10,11 @@ public static class BusinessServiceRegistration
 {
     public static IServiceCollection AddBusinessServices(this IServiceCollection services)
     {
+        services.AddAutoMapper(cfg => 
+        {
+            cfg.AddProfile<Business.Profiles.MappingProfile>();
+        });
+        
         services.AddScoped<IUserService, UserManager>();
         services.AddScoped<IProductService, ProductManager>();
         services.AddScoped<IProductRuleService, ProductRuleManager>();

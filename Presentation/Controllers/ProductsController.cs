@@ -34,18 +34,7 @@ public class ProductsController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var userId = GetUserId();
-        var products = await _productService.GetAllByUserIdAsync(userId);
-        
-        var dtoList = products.Select(p => new ProductListDto
-        {
-            Id = p.Id,
-            ProductName = p.ProductName,
-            ProductUrl = p.ProductUrl,
-            CurrentPrice = p.CurrentPrice,
-            Platform = p.Platform.ToString(),
-            IsActive = p.IsActive,
-            LastCheckDate = p.LastCheckDate
-        }).ToList();
+        var dtoList = await _productService.GetAllByUserIdAsync(userId);
 
         return Ok(dtoList);
     }
@@ -59,23 +48,7 @@ public class ProductsController : ControllerBase
         if (product == null || product.UserId != userId)
             return NotFound("Ürün bulunamadı veya yetkiniz yok.");
 
-        var priceLogs = await _priceLogService.GetAllByProductIdAsync(id);
-
-        var detailDto = new ProductDetailDto
-        {
-            Id = product.Id,
-            ProductName = product.ProductName,
-            ProductUrl = product.ProductUrl,
-            CurrentPrice = product.CurrentPrice,
-            Platform = product.Platform.ToString(),
-            IsActive = product.IsActive,
-            LastCheckDate = product.LastCheckDate,
-            PriceHistory = priceLogs.OrderByDescending(p => p.CreatedAt).Select(p => new PriceLogDto
-            {
-                Price = p.Price,
-                CreatedAt = p.CreatedAt
-            }).ToList()
-        };
+        var detailDto = await _productService.GetProductDetailByIdAsync(id);
 
         return Ok(detailDto);
     }
@@ -83,20 +56,8 @@ public class ProductsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> AddProduct([FromBody] AddProductDto dto)
     {
-        var product = new Product
-        {
-            Id = Guid.NewGuid(),
-            UserId = GetUserId(),
-            ProductUrl = dto.ProductUrl,
-            ProductName = dto.ProductName,
-            Platform = dto.Platform,
-            CurrentPrice = 0, // İlk eklendiğinde 0 veya scraper tetiklenecek
-            LastCheckDate = DateTime.UtcNow,
-            IsActive = true
-        };
-
-        await _productService.AddAsync(product);
-        return CreatedAtAction(nameof(GetById), new { id = product.Id }, product.Id);
+        var productId = await _productService.AddAsync(dto, GetUserId());
+        return CreatedAtAction(nameof(GetById), new { id = productId }, productId);
     }
 
     [HttpDelete("{id}")]
