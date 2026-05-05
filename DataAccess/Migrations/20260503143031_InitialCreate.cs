@@ -33,11 +33,10 @@ namespace DataAccess.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Platform = table.Column<short>(type: "smallint", nullable: false),
-                    ProductUrl = table.Column<string>(type: "text", nullable: false),
                     ProductName = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     CurrentPrice = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    LastCheckDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    MinSourcePrice = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    MaxSourcePrice = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
@@ -74,12 +73,55 @@ namespace DataAccess.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ProductRules",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductId = table.Column<Guid>(type: "uuid", nullable: false),
+                    RuleType = table.Column<short>(type: "smallint", nullable: false),
+                    Value = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductRules", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProductRules_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductSources",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Platform = table.Column<short>(type: "smallint", nullable: false),
+                    ProductUrl = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: false),
+                    LastScrapedPrice = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    LastCheckDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductSources", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProductSources_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PriceLogs",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    ProductId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductSourceId = table.Column<Guid>(type: "uuid", nullable: false),
                     Price = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -87,9 +129,9 @@ namespace DataAccess.Migrations
                 {
                     table.PrimaryKey("PK_PriceLogs", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_PriceLogs_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
+                        name: "FK_PriceLogs_ProductSources_ProductSourceId",
+                        column: x => x.ProductSourceId,
+                        principalTable: "ProductSources",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -100,14 +142,24 @@ namespace DataAccess.Migrations
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_PriceLogs_ProductId",
+                name: "IX_PriceLogs_ProductSourceId",
                 table: "PriceLogs",
+                column: "ProductSourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductRules_ProductId",
+                table: "ProductRules",
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Products_UserId",
                 table: "Products",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductSources_ProductId",
+                table: "ProductSources",
+                column: "ProductId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Users_Email",
@@ -124,6 +176,12 @@ namespace DataAccess.Migrations
 
             migrationBuilder.DropTable(
                 name: "PriceLogs");
+
+            migrationBuilder.DropTable(
+                name: "ProductRules");
+
+            migrationBuilder.DropTable(
+                name: "ProductSources");
 
             migrationBuilder.DropTable(
                 name: "Products");

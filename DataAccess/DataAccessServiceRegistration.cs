@@ -13,6 +13,7 @@ public static class DataAccessServiceRegistration
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductRuleRepository, ProductRuleRepository>();
         services.AddScoped<IPriceLogRepository, PriceLogRepository>();
+        services.AddScoped<IProductSourceRepository, ProductSourceRepository>();
         services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
         
         return services;

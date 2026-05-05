@@ -129,9 +129,7 @@ public class RulesApiTests : IAsyncLifetime
     {
         var resp = await client.PostAsJsonAsync("/api/products", new AddProductDto
         {
-            ProductUrl = $"https://www.trendyol.com/p-{Guid.NewGuid():N}",
-            ProductName = "Test ürün",
-            Platform = PlatformType.Trendyol
+            ProductName = "Test ürün"
         });
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadFromJsonAsync<Guid>();

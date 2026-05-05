@@ -18,6 +18,7 @@ public static class BusinessServiceRegistration
         services.AddScoped<IUserService, UserManager>();
         services.AddScoped<IProductService, ProductManager>();
         services.AddScoped<IProductRuleService, ProductRuleManager>();
+        services.AddScoped<IProductSourceService, ProductSourceManager>();
         services.AddScoped<IPriceLogService, PriceLogManager>();
         services.AddScoped<INotificationLogService, NotificationLogManager>();
         

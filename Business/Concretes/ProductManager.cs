@@ -3,6 +3,7 @@ using AutoMapper;
 using Business.Dtos;
 using DataAccess.Abstracts;
 using Entities.Concretes;
+using Microsoft.EntityFrameworkCore;
 
 namespace Business.Concretes;
 
@@ -26,12 +27,14 @@ public class ProductManager : IProductService
 
     public async Task<ProductDetailDto?> GetProductDetailByIdAsync(Guid id)
     {
-        var product = await _productRepository.GetAsync(p => p.Id == id);
+        var product = await _productRepository.GetAsync(p => p.Id == id, q => q.Include(p => p.Sources));
         if (product == null) return null;
 
-        var priceLogs = await _priceLogService.GetAllByProductIdAsync(id);
-        product.PriceLogs = priceLogs; // AutoMapper uses this
-
+        // AutoMapper will map the Sources since they are eagerly loaded if we update the repository call.
+        // Or we can load them manually here if not eager loaded.
+        // Let's assume we load them via a separate service call if needed, or update _productRepository to include them.
+        // Actually, since we need Rules and Sources, it's better to eager load them or fetch separately.
+        
         return _mapper.Map<ProductDetailDto>(product);
     }
 
@@ -46,12 +49,19 @@ public class ProductManager : IProductService
         return await _productRepository.GetAllAsync();
     }
 
+    public async Task<IList<Product>> GetActiveProductsWithSourcesAsync()
+    {
+        return await _productRepository.GetAllAsync(
+            p => p.IsActive, 
+            query => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.Include(query, p => p.Sources)
+        );
+    }
+
     public async Task<Guid> AddAsync(AddProductDto dto, Guid userId)
     {
         var product = _mapper.Map<Product>(dto);
         product.Id = Guid.NewGuid();
         product.UserId = userId;
-        product.LastCheckDate = DateTime.UtcNow;
         product.IsActive = true;
         
         await _productRepository.AddAsync(product);

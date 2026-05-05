@@ -63,12 +63,12 @@ namespace DataAccess.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("ProductId")
+                    b.Property<Guid>("ProductSourceId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductSourceId");
 
                     b.ToTable("PriceLogs");
                 });
@@ -85,20 +85,10 @@ namespace DataAccess.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
-                    b.Property<DateTime>("LastCheckDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<short>("Platform")
-                        .HasColumnType("smallint");
-
                     b.Property<string>("ProductName")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
-
-                    b.Property<string>("ProductUrl")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -133,6 +123,36 @@ namespace DataAccess.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("ProductRules");
+                });
+
+            modelBuilder.Entity("Entities.Concretes.ProductSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastCheckDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("LastScrapedPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<short>("Platform")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProductUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductSources");
                 });
 
             modelBuilder.Entity("Entities.Concretes.User", b =>
@@ -177,13 +197,13 @@ namespace DataAccess.Migrations
 
             modelBuilder.Entity("Entities.Concretes.PriceLog", b =>
                 {
-                    b.HasOne("Entities.Concretes.Product", "Product")
+                    b.HasOne("Entities.Concretes.ProductSource", "ProductSource")
                         .WithMany("PriceLogs")
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("ProductSourceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Product");
+                    b.Navigation("ProductSource");
                 });
 
             modelBuilder.Entity("Entities.Concretes.Product", b =>
@@ -208,13 +228,29 @@ namespace DataAccess.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Entities.Concretes.ProductSource", b =>
+                {
+                    b.HasOne("Entities.Concretes.Product", "Product")
+                        .WithMany("Sources")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Entities.Concretes.Product", b =>
                 {
                     b.Navigation("NotificationLogs");
 
-                    b.Navigation("PriceLogs");
-
                     b.Navigation("Rules");
+
+                    b.Navigation("Sources");
+                });
+
+            modelBuilder.Entity("Entities.Concretes.ProductSource", b =>
+                {
+                    b.Navigation("PriceLogs");
                 });
 
             modelBuilder.Entity("Entities.Concretes.User", b =>

@@ -88,39 +88,4 @@ public class ProductsController : ControllerBase
         return Ok(new { Message = product.IsActive ? "Takip başlatıldı." : "Takip durduruldu.", IsActive = product.IsActive });
     }
 
-    [HttpPost("{id}/scrape")]
-    public async Task<IActionResult> ScrapeProduct(Guid id)
-    {
-        var userId = GetUserId();
-        var product = await _productService.GetByIdAsync(id);
-
-        if (product == null || product.UserId != userId)
-            return NotFound("Ürün bulunamadı veya yetkiniz yok.");
-
-        try 
-        {
-            var scraper = _scraperResolver.Resolve(product.Platform);
-            decimal newPrice = await scraper.GetPriceAsync(product.ProductUrl);
-
-            // Update Product details
-            product.CurrentPrice = newPrice;
-            product.LastCheckDate = DateTime.UtcNow;
-            await _productService.UpdateAsync(product);
-
-            // Add history log
-            var priceLog = new PriceLog 
-            {
-                ProductId = product.Id,
-                Price = newPrice,
-                CreatedAt = DateTime.UtcNow
-            };
-            await _priceLogService.AddAsync(priceLog);
-
-            return Ok(new { Message = "Kazıma başarılı", Price = newPrice });
-        }
-        catch(Exception ex)
-        {
-            return BadRequest(new { Message = "Kazıma sırasında bir hata oluştu.", Error = ex.Message });
-        }
-    }
 }

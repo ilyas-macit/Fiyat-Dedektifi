@@ -53,9 +53,9 @@ public class PriceMonitorWorker : BackgroundService
         var ruleService = scope.ServiceProvider.GetRequiredService<IProductRuleService>();
         var ruleResolver = scope.ServiceProvider.GetRequiredService<Business.Rules.IRuleStrategyResolver>();
 
-        var allProducts = await productService.GetAllAsync();
-        var activeProducts = allProducts.Where(p => p.IsActive).ToList();
-
+        var activeProducts = await productService.GetActiveProductsWithSourcesAsync();
+        decimal minPrice = 0; 
+        decimal maxPrice = 0;  
         foreach (var product in activeProducts)
         {
             if (stoppingToken.IsCancellationRequested)
@@ -63,76 +63,90 @@ public class PriceMonitorWorker : BackgroundService
 
             try
             {
-                var scraper = scraperResolver.Resolve(product.Platform);
-                var currentScrapedPrice = await scraper.GetPriceAsync(product.ProductUrl);
+                if (product.Sources == null || !product.Sources.Any())
+                    continue;
 
-                if (currentScrapedPrice != product.CurrentPrice)
+                //decimal oldMinPrice = product.CurrentPrice;
+                bool anySourceChanged = false;
+
+                foreach (var source in product.Sources)
                 {
-                    decimal oldPrice = product.CurrentPrice;
+                    var scraper = scraperResolver.Resolve(source.Platform);
+                    var currentScrapedPrice = await scraper.GetPriceAsync(source.ProductUrl);
                     
-                    // 1) Update Product (Veritabanındaki fiyat güncellenecek)
-                    product.CurrentPrice = currentScrapedPrice;
-                    product.LastCheckDate = DateTime.UtcNow;
-                    await productService.UpdateAsync(product);
-
-                    // 2) Log the price change (PriceLogs tablosuna kayıt)
-                    await priceLogService.AddAsync(new PriceLog
+                    if(minPrice > currentScrapedPrice) minPrice = currentScrapedPrice; 
+                    
+                    if (currentScrapedPrice != product.CurrentPrice)
                     {
-                        ProductId = product.Id,
-                        Price = currentScrapedPrice,
-                        CreatedAt = DateTime.UtcNow
-                    });
+                        source.LastScrapedPrice = currentScrapedPrice;
+                        source.LastCheckDate = DateTime.UtcNow;
+                        anySourceChanged = true;
 
-                    // 3) Rule Evaluation
-                    var rules = await ruleService.GetAllByProductIdAsync(product.Id);
-                    var activeRules = rules.Where(r => r.IsActive).ToList();
-
-                    bool shouldNotify = false;
-
-                    if (!activeRules.Any())
-                    {
-                        // Kural yoksa varsayılan olarak fiyat değiştiğinde her halükarda bildirim gönder
-                        shouldNotify = true;
-                    }
-                    else
-                    {
-                        foreach (var rule in activeRules)
+                        // Log the price change per source
+                        await priceLogService.AddAsync(new PriceLog
                         {
-                            var strategy = ruleResolver.Resolve(rule.RuleType);
-                            if (strategy.IsMatch(oldPrice, currentScrapedPrice, rule.Value))
+                            ProductSourceId = source.Id,
+                            Price = currentScrapedPrice,
+                            CreatedAt = DateTime.UtcNow
+                        });
+                    }
+                    
+                    // IP ban riskine karşı her kaynak kontrolü sonrası bekleme
+                    await Task.Delay(1000, stoppingToken);
+                }
+
+                if (anySourceChanged)
+                {
+
+
+                    if (product.CurrentPrice != minPrice && minPrice > 0)
+                    {
+                        // Rule Evaluation
+                        var rules = await ruleService.GetAllByProductIdAsync(product.Id);
+                        var activeRules = rules.Where(r => r.IsActive).ToList();
+
+                        bool shouldNotify = false;
+
+                        if (!activeRules.Any())
+                        {
+                            shouldNotify = true;
+                        }
+                        else
+                        {
+                            foreach (var rule in activeRules)
                             {
-                                shouldNotify = true;
-                                break;
+                                var strategy = ruleResolver.Resolve(rule.RuleType);
+                                if (strategy.IsMatch(minPrice, product.CurrentPrice, rule.Value))
+                                {
+                                    shouldNotify = true;
+                                    break;
+                                }
                             }
                         }
-                    }
 
-                    // 4) Send Notification if User has Telegram and a rule matched
-                    var user = await userService.GetByIdAsync(product.UserId);
-                    if (shouldNotify && user != null && user.TelegramChatId.HasValue)
-                    {
-                        string message = $"📉 *Fiyat Değişimi!*\n\n{product.ProductName} ürününde belirlediğiniz kurala göre fiyat değişikliği saptandı!\n\nEski Fiyat: {oldPrice:C}\nYeni Fiyat: {currentScrapedPrice:C}\n\nLink: {product.ProductUrl}";
-                        
-                        await telegramService.SendMessageAsync(user.TelegramChatId.Value, message);
-                        
-                        // 5) Log Notification
-                        await notificationLogService.AddAsync(new NotificationLog
+                        // Send Notification if User has Telegram and a rule matched
+                        var user = await userService.GetByIdAsync(product.UserId);
+                        if (shouldNotify && user != null && user.TelegramChatId.HasValue)
                         {
-                            ProductId = product.Id,
-                            OldPrice = oldPrice,
-                            NewPrice = currentScrapedPrice,
-                            SentAt = DateTime.UtcNow
-                        });
+                            string message = $"📉 *Fiyat Değişimi!*\n\n{product.ProductName} ürününde belirlediğiniz kurala göre fiyat değişikliği saptandı!\n\nEski Fiyat: {product.CurrentPrice:C}\n Yeni Fiyat: {minPrice:C}";
+                            
+                            await telegramService.SendMessageAsync(user.TelegramChatId.Value, message);
+                            
+                            await notificationLogService.AddAsync(new NotificationLog
+                            {
+                                ProductId = product.Id,
+                                OldPrice = product.CurrentPrice,
+                                NewPrice = minPrice,
+                                SentAt = DateTime.UtcNow
+                            });
+                        }
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Ürün ({ProductId}) fiyat kontrolünde hata oluştu. URL: {Url}", product.Id, product.ProductUrl);
+                _logger.LogError(ex, "Ürün ({ProductId}) kaynak fiyat kontrolünde hata oluştu.", product.Id);
             }
-
-            // IP ban riskine karşı her ürün kontrolü sonrası bekleme
-            await Task.Delay(1000, stoppingToken);
         }
 
         _logger.LogInformation("Fiyat taraması tamamlandı.");

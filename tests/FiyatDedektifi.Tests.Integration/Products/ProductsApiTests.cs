@@ -41,16 +41,14 @@ public class ProductsApiTests : IAsyncLifetime
 
         var addDto = new AddProductDto
         {
-            ProductUrl = "https://www.trendyol.com/test-1",
-            ProductName = "Test Ürün 1",
-            Platform = PlatformType.Trendyol
+            ProductName = "Test Ürün 1"
         };
         var addResp = await client.PostAsJsonAsync("/api/products", addDto);
         addResp.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var list = await client.GetFromJsonAsync<List<ProductListDto>>("/api/products");
         list.Should().NotBeNull();
-        list!.Should().ContainSingle(p => p.ProductUrl == addDto.ProductUrl && p.ProductName == addDto.ProductName);
+        list!.Should().ContainSingle(p => p.ProductName == addDto.ProductName);
     }
 
     [Fact]
@@ -61,9 +59,7 @@ public class ProductsApiTests : IAsyncLifetime
         await clientA.RegisterAndAuthorizeAsync();
         var addResp = await clientA.PostAsJsonAsync("/api/products", new AddProductDto
         {
-            ProductUrl = "https://www.trendyol.com/secret",
-            ProductName = "A'nın ürünü",
-            Platform = PlatformType.Trendyol
+            ProductName = "A'nın ürünü"
         });
         var productId = await addResp.Content.ReadFromJsonAsync<Guid>();
 
@@ -86,9 +82,7 @@ public class ProductsApiTests : IAsyncLifetime
 
         var addResp = await client.PostAsJsonAsync("/api/products", new AddProductDto
         {
-            ProductUrl = "https://www.trendyol.com/will-be-deleted",
-            ProductName = "Silinecek",
-            Platform = PlatformType.Trendyol
+            ProductName = "Silinecek"
         });
         var productId = await addResp.Content.ReadFromJsonAsync<Guid>();
 
@@ -107,9 +101,7 @@ public class ProductsApiTests : IAsyncLifetime
 
         var addResp = await client.PostAsJsonAsync("/api/products", new AddProductDto
         {
-            ProductUrl = "https://www.trendyol.com/toggle",
-            ProductName = "Toggle ürünü",
-            Platform = PlatformType.Trendyol
+            ProductName = "Toggle ürünü"
         });
         var productId = await addResp.Content.ReadFromJsonAsync<Guid>();
 

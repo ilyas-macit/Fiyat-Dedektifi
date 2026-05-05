@@ -2,5 +2,7 @@ namespace Business.Dtos;
 
 public class ProductDetailDto : ProductListDto
 {
-    public List<PriceLogDto> PriceHistory { get; set; } = new();
+    // Additional details can be added here if needed, like Rules
+    public List<RuleDto> Rules { get; set; } = new();
+    public List<SourceDto> Sources { get; set; } = new();
 }

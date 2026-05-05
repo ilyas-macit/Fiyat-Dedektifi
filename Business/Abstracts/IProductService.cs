@@ -13,4 +13,5 @@ public interface IProductService
     Task<Guid> AddAsync(AddProductDto dto, Guid userId);
     Task UpdateAsync(Product product);
     Task DeleteAsync(Product product);
+    Task<IList<Product>> GetActiveProductsWithSourcesAsync();
 }

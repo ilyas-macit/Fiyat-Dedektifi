@@ -8,12 +8,14 @@ public class MappingProfile : Profile
 {
     public MappingProfile()
     {
-        CreateMap<Product, ProductListDto>()
-            .ForMember(dest => dest.Platform, opt => opt.MapFrom(src => src.Platform.ToString()));
+        CreateMap<Product, ProductListDto>();
 
-        CreateMap<Product, ProductDetailDto>()
-            .ForMember(dest => dest.Platform, opt => opt.MapFrom(src => src.Platform.ToString()))
-            .ForMember(dest => dest.PriceHistory, opt => opt.MapFrom(src => src.PriceLogs.OrderByDescending(p => p.CreatedAt)));
+        CreateMap<Product, ProductDetailDto>();
+
+        CreateMap<ProductSource, SourceDto>()
+            .ForMember(dest => dest.Platform, opt => opt.MapFrom(src => src.Platform));
+
+        CreateMap<AddSourceDto, ProductSource>();
 
         CreateMap<PriceLog, PriceLogDto>();
 

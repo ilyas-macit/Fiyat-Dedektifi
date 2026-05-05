@@ -4,9 +4,9 @@ public class ProductListDto
 {
     public Guid Id { get; set; }
     public string ProductName { get; set; } = null!;
-    public string ProductUrl { get; set; } = null!;
     public decimal CurrentPrice { get; set; }
-    public string Platform { get; set; } = null!;
+    public decimal MinSourcePrice { get; set; }
+    public decimal MaxSourcePrice { get; set; }
     public bool IsActive { get; set; }
-    public DateTime LastCheckDate { get; set; }
+    //public List<SourceDto> Sources { get; set; } = new();
 }
