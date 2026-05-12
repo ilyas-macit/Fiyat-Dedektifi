@@ -54,8 +54,6 @@ public class PriceMonitorWorker : BackgroundService
         var ruleResolver = scope.ServiceProvider.GetRequiredService<Business.Rules.IRuleStrategyResolver>();
 
         var activeProducts = await productService.GetActiveProductsWithSourcesAsync();
-        decimal minPrice = 0; 
-        decimal maxPrice = 0;  
         foreach (var product in activeProducts)
         {
             if (stoppingToken.IsCancellationRequested)
@@ -66,21 +64,21 @@ public class PriceMonitorWorker : BackgroundService
                 if (product.Sources == null || !product.Sources.Any())
                     continue;
 
-                //decimal oldMinPrice = product.CurrentPrice;
-                bool anySourceChanged = false;
+                decimal minPrice = decimal.MaxValue; 
+                decimal maxPrice = decimal.MinValue;  
 
                 foreach (var source in product.Sources)
                 {
                     var scraper = scraperResolver.Resolve(source.Platform);
                     var currentScrapedPrice = await scraper.GetPriceAsync(source.ProductUrl);
                     
-                    if(minPrice > currentScrapedPrice) minPrice = currentScrapedPrice; 
+                    if (currentScrapedPrice > 0 && currentScrapedPrice < minPrice) minPrice = currentScrapedPrice; 
+                    if (currentScrapedPrice > maxPrice) maxPrice = currentScrapedPrice;
                     
-                    if (currentScrapedPrice != product.CurrentPrice)
+                    if (source.LastScrapedPrice == null || currentScrapedPrice != source.LastScrapedPrice)
                     {
                         source.LastScrapedPrice = currentScrapedPrice;
                         source.LastCheckDate = DateTime.UtcNow;
-                        anySourceChanged = true;
 
                         // Log the price change per source
                         await priceLogService.AddAsync(new PriceLog
@@ -95,11 +93,9 @@ public class PriceMonitorWorker : BackgroundService
                     await Task.Delay(1000, stoppingToken);
                 }
 
-                if (anySourceChanged)
+                if (minPrice != decimal.MaxValue)
                 {
-
-
-                    if (product.CurrentPrice != minPrice && minPrice > 0)
+                    if (product.CurrentPrice != minPrice)
                     {
                         // Rule Evaluation
                         var rules = await ruleService.GetAllByProductIdAsync(product.Id);
@@ -140,6 +136,10 @@ public class PriceMonitorWorker : BackgroundService
                                 SentAt = DateTime.UtcNow
                             });
                         }
+
+                        // Güncel fiyatı kaydet
+                        product.CurrentPrice = minPrice;
+                        await productService.UpdateAsync(product);
                     }
                 }
             }

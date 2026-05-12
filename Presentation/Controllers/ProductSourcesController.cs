@@ -12,11 +12,13 @@ public class ProductSourcesController : ControllerBase
 {
     private readonly IProductSourceService _sourceService;
     private readonly IPriceLogService _priceLogService;
+    private readonly Business.Scraping.Abstracts.IScraperResolver _scraperResolver;
 
-    public ProductSourcesController(IProductSourceService sourceService, IPriceLogService priceLogService)
+    public ProductSourcesController(IProductSourceService sourceService, IPriceLogService priceLogService, Business.Scraping.Abstracts.IScraperResolver scraperResolver)
     {
         _sourceService = sourceService;
         _priceLogService = priceLogService;
+        _scraperResolver = scraperResolver;
     }
 
     [HttpPost("products/{productId}/sources")]
@@ -49,5 +51,21 @@ public class ProductSourcesController : ControllerBase
     {
         await _sourceService.DeleteAsync(sourceId);
         return NoContent();
+    }
+
+    [AllowAnonymous]
+    [HttpGet("test-scrape")]
+    public async Task<IActionResult> TestScrape([FromQuery] string url, [FromQuery] Entities.Enums.PlatformType platform)
+    {
+        try
+        {
+            var scraper = _scraperResolver.Resolve(platform);
+            var price = await scraper.GetPriceAsync(url);
+            return Ok(new { Platform = platform.ToString(), Url = url, Price = price });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { Error = ex.Message, InnerError = ex.InnerException?.Message });
+        }
     }
 }

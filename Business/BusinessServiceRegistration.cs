@@ -30,9 +30,9 @@ public static class BusinessServiceRegistration
         services.AddScoped<IAuthService, AuthManager>();
         services.AddScoped<Core.Security.Jwt.ITokenHelper, Core.Security.Jwt.JwtHelper>();
 
-        services.AddScoped<IScraperService, TrendyolScraper>();
-        services.AddScoped<IScraperService, AmazonScraper>();
-        services.AddScoped<IScraperService, HepsiburadaScraper>();
+        services.AddHttpClient<IScraperService, TrendyolScraper>();
+        services.AddHttpClient<IScraperService, AmazonScraper>();
+        services.AddHttpClient<IScraperService, HepsiburadaScraper>();
         services.AddScoped<IScraperResolver, ScraperResolver>();
         
         services.AddHttpClient("telegram_bot_client")

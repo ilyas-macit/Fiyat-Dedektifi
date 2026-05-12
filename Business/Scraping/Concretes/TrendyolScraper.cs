@@ -7,16 +7,33 @@ namespace Business.Scraping.Concretes;
 
 public class TrendyolScraper : IScraperService
 {
+    private readonly HttpClient _httpClient;
+
+    public TrendyolScraper(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+    }
+
     public PlatformType Platform => PlatformType.Trendyol;
 
     public async Task<decimal> GetPriceAsync(string url)
     {
-        var web = new HtmlWeb();
-        web.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-        var doc = await web.LoadFromWebAsync(url);
+        // Headers to simulate a real browser to bypass 403 / bot detection
+        _httpClient.DefaultRequestHeaders.Clear();
+        _httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+        _httpClient.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7");
+        _httpClient.DefaultRequestHeaders.Add("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Ch-Ua", "\"Not_A Brand\";v=\"8\", \"Chromium\";v=\"120\", \"Google Chrome\";v=\"120\"");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Ch-Ua-Mobile", "?0");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Ch-Ua-Platform", "\"Windows\"");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Fetch-Dest", "document");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Fetch-Mode", "navigate");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Fetch-Site", "none");
+        _httpClient.DefaultRequestHeaders.Add("Sec-Fetch-User", "?1");
+        _httpClient.DefaultRequestHeaders.Add("Upgrade-Insecure-Requests", "1");
 
-
-        return ParsePriceFromHtml(doc.Text);
+        var html = await _httpClient.GetStringAsync(url);
+        return ParsePriceFromHtml(html);
     }
 
     /// <summary>

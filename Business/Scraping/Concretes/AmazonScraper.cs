@@ -5,6 +5,13 @@ namespace Business.Scraping.Concretes;
 
 public class AmazonScraper : IScraperService
 {
+    private readonly HttpClient _httpClient;
+
+    public AmazonScraper(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+    }
+
     public PlatformType Platform => PlatformType.Amazon;
 
     public async Task<decimal> GetPriceAsync(string url)
