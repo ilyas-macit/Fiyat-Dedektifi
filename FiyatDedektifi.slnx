@@ -6,4 +6,5 @@
   <Project Path="Presentation/Presentation.csproj" />
   <Project Path="tests/FiyatDedektifi.Tests.Unit/FiyatDedektifi.Tests.Unit.csproj" />
   <Project Path="tests/FiyatDedektifi.Tests.Integration/FiyatDedektifi.Tests.Integration.csproj" />
+  <Project Path="Workers/Workers.csproj" />
 </Solution>

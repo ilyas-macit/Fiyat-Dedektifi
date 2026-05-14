@@ -16,7 +16,7 @@ namespace FiyatDedektifi.Tests.Integration.Infrastructure;
 ///   ConfigureAppConfiguration callback'i build sırasında çalıştığı için o aşama çok geç kalır.
 ///   Env var'lar default ConfigurationManager source'larından biri olduğu için
 ///   `var builder = WebApplication.CreateBuilder(args)` çağrıldığı anda zaten configuration'a yüklü.
-/// - PriceMonitorWorker hosted service'i söker (test'lerde otomatik tetiklenmesin).
+/// - Removes any IHostedService (so background tasks do not trigger automatically in tests).
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
@@ -55,7 +55,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             if (descriptor != null) services.Remove(descriptor);
             services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(_connectionString));
 
-            // PriceMonitorWorker integration test'lerde sessize alınır
+            // Background worker'lar integration test'lerde sessize alınır
             services.RemoveAll<IHostedService>();
         });
     }

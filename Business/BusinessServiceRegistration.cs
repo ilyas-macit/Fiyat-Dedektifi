@@ -45,7 +45,7 @@ public static class BusinessServiceRegistration
 
         services.AddScoped<ITelegramService, TelegramManager>();
         
-        services.AddHostedService<Business.BackgroundServices.PriceMonitorWorker>();
+
 
         return services;
     }
