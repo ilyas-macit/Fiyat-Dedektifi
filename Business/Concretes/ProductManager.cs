@@ -63,6 +63,7 @@ public class ProductManager : IProductService
         product.Id = Guid.NewGuid();
         product.UserId = userId;
         product.IsActive = true;
+        product.LastSourcePrice = product.CurrentPrice;
         
         await _productRepository.AddAsync(product);
         await _productRepository.SaveChangesAsync();

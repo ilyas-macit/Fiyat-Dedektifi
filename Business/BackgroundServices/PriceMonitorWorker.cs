@@ -95,7 +95,7 @@ public class PriceMonitorWorker : BackgroundService
 
                 if (minPrice != decimal.MaxValue)
                 {
-                    if (product.CurrentPrice != minPrice)
+                    if (product.LastSourcePrice != minPrice)
                     {
                         // Rule Evaluation
                         var rules = await ruleService.GetAllByProductIdAsync(product.Id);
@@ -112,7 +112,7 @@ public class PriceMonitorWorker : BackgroundService
                             foreach (var rule in activeRules)
                             {
                                 var strategy = ruleResolver.Resolve(rule.RuleType);
-                                if (strategy.IsMatch(minPrice, product.CurrentPrice, rule.Value))
+                                if (strategy.IsMatch(product.LastSourcePrice, minPrice, rule.Value))
                                 {
                                     shouldNotify = true;
                                     break;
@@ -124,21 +124,22 @@ public class PriceMonitorWorker : BackgroundService
                         var user = await userService.GetByIdAsync(product.UserId);
                         if (shouldNotify && user != null && user.TelegramChatId.HasValue)
                         {
-                            string message = $"📉 *Fiyat Değişimi!*\n\n{product.ProductName} ürününde belirlediğiniz kurala göre fiyat değişikliği saptandı!\n\nEski Fiyat: {product.CurrentPrice:C}\n Yeni Fiyat: {minPrice:C}";
+                            string message = $"📉 *Fiyat Değişimi!*\n\n{product.ProductName} ürününde belirlediğiniz kurala göre fiyat değişikliği saptandı!\n\nEski Fiyat: {product.LastSourcePrice:C}\n Yeni Fiyat: {minPrice:C}";
                             
                             await telegramService.SendMessageAsync(user.TelegramChatId.Value, message);
                             
                             await notificationLogService.AddAsync(new NotificationLog
                             {
                                 ProductId = product.Id,
-                                OldPrice = product.CurrentPrice,
+                                OldPrice = product.LastSourcePrice,
                                 NewPrice = minPrice,
                                 SentAt = DateTime.UtcNow
                             });
                         }
 
                         // Güncel fiyatı kaydet
-                        product.CurrentPrice = minPrice;
+                        product.LastSourcePrice = minPrice;
+                        
                         await productService.UpdateAsync(product);
                     }
                 }

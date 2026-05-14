@@ -9,6 +9,7 @@ public class Product : IEntity
     public Guid UserId { get; set; }
     public string ProductName { get; set; } = null!;
     public decimal CurrentPrice { get; set; }
+    public decimal LastSourcePrice { get; set; }
     public bool IsActive { get; set; }  
 
     // Navigation properties
